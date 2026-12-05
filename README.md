@@ -2,7 +2,7 @@
 
 A working hospital and pharmacy application with four role-specific workspaces. The frontend uses React 19 and Vite 7. The backend uses Node.js 24, Express 5 and PostgreSQL. The default local configuration runs PostgreSQL through PGlite in the Node process. Set `DATABASE_URL` to use a standalone PostgreSQL server with the same schema and queries.
 
-[Run locally](#run-locally) · [Demo accounts](#demo-sign-in) · [Restore the SQL dump](#standalone-postgresql) · [Try the workflow](#review-the-workflows) · [Database model](#database-model) · [Run the tests](#source-and-verification)
+[Run locally](#run-locally) · [Demo accounts](#demo-sign-in) · [Restore the SQL dump](#standalone-postgresql) · [Try the workflow](#review-the-workflows) · [Desktop workspaces](#desktop-workspaces) · [Database model](#database-model) · [Run the tests](#source-and-verification)
 
 ## Run locally
 
@@ -72,12 +72,6 @@ The dump preserves its export dates and stock levels. To evaluate **today’s qu
 
 [Watch the narrated walkthrough (3 min 43 sec)](docs/media/medicare-walkthrough.mp4). It follows one appointment through booking, prescription, checkout and fulfilment, then shows how the server handles insufficient stock. The recording uses synthetic speech and extends Dr. Rao's hours in its disposable database for the evening visit.
 
-![Patient dashboard showing the next appointment and current prescriptions](docs/media/patient-overview.png)
-
-![Admin overview](docs/media/admin-overview.png) · 
-![Doctor directory](docs/media/doctor-directory.png) · 
-![Mobile directory](docs/media/mobile-directory.png)
-
 Sign out between roles. On a freshly seeded database, follow Priya’s visit through these five workspaces and actions.
 
 | Step | Action | What to check |
@@ -89,6 +83,24 @@ Sign out between roles. On a freshly seeded database, follow Priya’s visit thr
 | 5. Admin | Open the hospital overview and export the CSV. | The appointment chart, department counts and revenue come from the database. The export includes the dashboard metrics. |
 
 For the lab flow, book a test as Priya. As Admin, advance it from **Booked** to **Sample collected** and then **Report ready**. Return to Priya’s lab bookings and download the sample PDF.
+
+## Desktop workspaces
+
+### Patient workspace · Priya Sharma
+
+![Upcoming appointments, recent visits and lab reports in the patient workspace for Priya Sharma](docs/media/patient-overview.png)
+
+### Doctor workspace · Dr. Arjun Rao
+
+![Daily appointment queue and prescription activity in the doctor workspace for Dr. Arjun Rao](docs/media/doctor-overview.png)
+
+### Pharmacist workspace · Riya Nair
+
+![Medicine inventory, pending orders and stock alerts in the pharmacist workspace for Riya Nair](docs/media/pharmacist-overview.png)
+
+### Admin workspace · Anika Menon
+
+![Hospital activity, departmental patient counts and revenue in the admin workspace for Anika Menon](docs/media/admin-overview.png)
 
 ## Database model
 
