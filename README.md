@@ -4,7 +4,16 @@ A working hospital and pharmacy application with four role-specific workspaces. 
 
 ## Run locally
 
-Install Node.js 24, open a terminal in this directory, and run:
+Install Git and Node.js 24 with npm. On GitHub, copy the repository's HTTPS URL under **Code**. Clone it and open the directory containing `package.json`. If you already have the source folder, start there.
+
+```shell
+git clone <repository-https-url> medicare
+cd medicare
+node --version
+npm --version
+```
+
+The Node version should begin with `v24.`. In VS Code use **File → Open Folder** and select this directory. From its integrated terminal, install the locked dependencies, build the frontend and start Express:
 
 ```powershell
 npm ci
@@ -14,7 +23,11 @@ npm start
 
 Open **http://127.0.0.1:3100**. Express serves both the built interface and the API. First startup creates the database and loads synthetic records. Subsequent runs reuse `.local/postgres`. The seed uses the clinic's current date to populate upcoming appointments and today's queue. Set `PGLITE_DIR` to a new empty directory for an independent demo. Run one server per embedded data directory.
 
+Use the URL printed by the server if you changed the port. Keep the terminal open while using the app. Stop it with Ctrl+C. On Windows, if PowerShell blocks `npm.ps1`, run the same commands with `npm.cmd`. If npm cannot find `package.json`, check that the terminal is inside the cloned repository.
+
 To change configuration, copy `.env.example` to `.env`. An explicit `JWT_SECRET` keeps sessions valid across server restarts. Without one, a restart signs everyone out. Password changes revoke prior sessions. Clinic times use Asia/Kolkata.
+
+The default demo works without an environment file. For a second local instance, create a private `.env` if needed (`Copy-Item .env.example .env` in PowerShell or `cp .env.example .env` on macOS/Linux). Set both `PORT=3101` and `PGLITE_DIR=.local/vscode-postgres` to give that instance its own port and database. Git ignores `.env` and `.local/`.
 
 ### Demo sign-in
 
