@@ -74,7 +74,9 @@ The dump preserves its export dates and stock levels. To evaluate **today’s qu
 
 ![Patient dashboard showing the next appointment and current prescriptions](docs/media/patient-overview.png)
 
-[Admin overview](docs/media/admin-overview.png) · [Doctor directory](docs/media/doctor-directory.png) · [Mobile directory](docs/media/mobile-directory.png)
+![Admin overview](docs/media/admin-overview.png) · 
+![Doctor directory](docs/media/doctor-directory.png) · 
+![Mobile directory](docs/media/mobile-directory.png)
 
 Sign out between roles. On a freshly seeded database, follow Priya’s visit through these five workspaces and actions.
 
@@ -255,5 +257,5 @@ git remote -v
 git push -u origin main
 ```
 
-After publishing, open the repository in a signed-out browser and check the README, commit history and SQL dump. Upload the walkthrough to a video host with link access, play it in a private window, and include both URLs, the dump location, demo logins and technology choices in the submission email.
+
 
