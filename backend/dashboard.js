@@ -22,7 +22,9 @@ export function dashboard(api) {
           scope +
           (role === "DOCTOR"
             ? " AND a.appointment_date=current_date ORDER BY a.slot_time"
-            : " ORDER BY a.appointment_date DESC,a.slot_time DESC") +
+            : (role === "PATIENT"
+                ? " AND a.appointment_date+a.slot_time<=localtimestamp"
+                : "") + " ORDER BY a.appointment_date DESC,a.slot_time DESC") +
           " LIMIT 10",
       );
     }
@@ -41,8 +43,9 @@ export function dashboard(api) {
         params,
       );
       await metric(
-        "Prescriptions",
-        "SELECT count(*) v FROM prescriptions WHERE patient_id=$1",
+        "Active prescriptions",
+        `SELECT count(*) v FROM prescriptions r WHERE patient_id=$1 AND NOT EXISTS
+          (SELECT 1 FROM orders o WHERE o.prescription_id=r.id AND o.status<>'CANCELLED')`,
         params,
       );
       await metric(
@@ -124,7 +127,17 @@ export function dashboard(api) {
         "SELECT id,name,email,role,created_at FROM users ORDER BY created_at DESC,id DESC LIMIT 6",
       );
     }
+    const notificationLabels = {
+      PATIENT: ["Lab reports ready"],
+      DOCTOR: ["Awaiting visit"],
+      PHARMACIST: ["Pending orders", "Low stock"],
+      ADMIN: ["Today's appointments"],
+    };
+    const updates = metrics.filter((m) =>
+      notificationLabels[role].includes(m.label),
+    );
     res.json({
+      updates,
       metrics,
       trend,
       departments,

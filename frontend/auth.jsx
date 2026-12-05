@@ -158,6 +158,16 @@ export function Auth({ onLogin }) {
               </span>
             </Field>
             <ErrorBox>{error}</ErrorBox>
+            {!register && (
+              <details>
+                <summary>Forgot password?</summary>
+                <p>
+                  For a seeded account, use the demo account button below to
+                  fill in the login details. Password recovery for personal
+                  accounts is unavailable in this evaluation.
+                </p>
+              </details>
+            )}
             <Primary busy={busy}>
               {register ? "Create account" : "Sign in"}
             </Primary>

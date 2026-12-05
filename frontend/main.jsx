@@ -102,6 +102,7 @@ function App() {
     [visit, setVisit] = useState(null),
     [network, setNetwork] = useState("");
   const timer = useRef(null);
+  const activity = useGet(user ? "/dashboard" : null, ver);
   async function reloadUser() {
     try {
       setUser(await api("/me"));
@@ -173,6 +174,7 @@ function App() {
     Page = allowed ? pages[path] : null;
   const ctx = {
     user,
+    activity,
     role,
     ver,
     cart,
@@ -262,6 +264,11 @@ function App() {
               onClick={() => setBell(true)}
             >
               <Bell size={19} />
+              {activity.data?.updates && (
+                <span>
+                  {activity.data.updates.reduce((sum, m) => sum + m.value, 0)}
+                </span>
+              )}
             </button>
             <button className="profile-chip" onClick={() => go("Profile")}>
               <Avatar name={user.name} />
@@ -313,7 +320,7 @@ function App() {
             />
           ) : (
             <section className="panel">
-              <p>This page is unavailable in your workspace.</p>
+              <p>{path === "Unknown" ? "404 · Page not found." : "This page is unavailable in your workspace."}</p>
               <button onClick={() => go("Overview")}>Return to overview</button>
             </section>
           )}
@@ -327,17 +334,16 @@ function App() {
           </button>
         </div>
       )}
-      {bell && <Notifications close={() => setBell(false)} ver={ver} />}
+      {bell && <Notifications close={() => setBell(false)} state={activity} />}
     </div>
   );
 }
-function Notifications({ close, ver }) {
-  const s = useGet("/dashboard", ver);
+function Notifications({ close, state }) {
   return (
     <Modal title="Workspace updates" close={close}>
-      <Result state={s}>
+      <Result state={state}>
         {(d) =>
-          d.metrics.map((m) => (
+          (d.updates || []).map((m) => (
             <div className="row line" key={m.label}>
               <span>{m.label}</span>
               <strong>{m.value}</strong>

@@ -78,7 +78,16 @@ export function Table({ columns, rows }) {
         </thead>
         <tbody>
           {rows.map((r, i) => (
-            <tr key={r.id ?? i}>
+            <tr
+              key={r.id ?? i}
+              onClick={
+                r.onOpen
+                  ? (e) => {
+                      if (!e.target.closest("button,a")) r.onOpen();
+                    }
+                  : undefined
+              }
+            >
               {r.cells.map((cell, k) => (
                 <td key={k}>{cell}</td>
               ))}

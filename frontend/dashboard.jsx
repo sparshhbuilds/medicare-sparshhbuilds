@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import {
   Result,
-  useGet,
+  clinicDay,
   words,
   money,
   date,
@@ -114,7 +114,8 @@ function Charts({ d }) {
   );
 }
 export function Dashboard({ ctx }) {
-  const s = useGet("/dashboard", ctx.ver);
+  const s = ctx.activity;
+  if (!s.data && !s.error) return <div role="status">Loading…</div>;
   return (
     <Result state={s}>
       {(d) => {
@@ -137,7 +138,15 @@ export function Dashboard({ ctx }) {
                     <span className={"metric-icon tone" + i}>
                       <Icon size={20} />
                     </span>
-                    <small>{m.label}</small>
+                    <small
+                      title={
+                        m.label === "Active prescriptions"
+                          ? "Prescriptions awaiting their first linked medicine order"
+                          : undefined
+                      }
+                    >
+                      {m.label}
+                    </small>
                     <strong>
                       {/revenue|spend|sales/i.test(m.label)
                         ? money(m.value)
@@ -168,6 +177,7 @@ export function Dashboard({ ctx }) {
                         ? "CLINIC SCHEDULE"
                         : "PHARMACY WORKSPACE"}
                   </span>
+                  {patient && next && <Avatar name={next.doctor_name} />}
                   <h2>
                     {patient
                       ? next
@@ -212,6 +222,30 @@ export function Dashboard({ ctx }) {
                         ? "Open queue"
                         : "Manage inventory"}
                   </button>
+                  {patient && next && (
+                    <div className="buttons">
+                      <button
+                        onClick={() =>
+                          ctx.go("Appointments", {
+                            ...next,
+                            action: "reschedule",
+                          })
+                        }
+                      >
+                        Reschedule
+                      </button>
+                      <button
+                        onClick={() =>
+                          ctx.go("Appointments", {
+                            ...next,
+                            action: "CANCELLED",
+                          })
+                        }
+                      >
+                        Cancel visit
+                      </button>
+                    </div>
+                  )}
                 </section>
                 <section className="panel">
                   <h2>Quick actions</h2>
@@ -237,7 +271,17 @@ export function Dashboard({ ctx }) {
                             [Pill, "Manage stock", "Pharmacy"],
                           ]
                     ).map(([I, label, path]) => (
-                      <button key={label} onClick={() => ctx.go(path)}>
+                      <button
+                        key={label}
+                        onClick={() =>
+                          ctx.go(
+                            path,
+                            label === "Book a lab test"
+                              ? { catalogue: true }
+                              : null,
+                          )
+                        }
+                      >
                         <I size={18} />
                         {label}
                         <ArrowUpRight size={14} />
@@ -275,6 +319,7 @@ export function Dashboard({ ctx }) {
                     ]}
                     rows={visits.slice(0, 6).map((a) => ({
                       id: a.id,
+                      onOpen: () => ctx.go("Appointments", a),
                       cells: [
                         <>
                           <strong>{date(a.appointment_date)}</strong>
@@ -296,18 +341,18 @@ export function Dashboard({ ctx }) {
             )}
             {(admin || ctx.role === "PHARMACIST") && (
               <section className="panel">
-                <h2>Low-stock medicines</h2>
+                <h2>Pharmacy stock alerts</h2>
                 {d.low_stock?.length ? (
                   <Table
-                    columns={["Medicine", "Units remaining"]}
+                    columns={["Medicine", "Units remaining", "Alert"]}
                     rows={d.low_stock.map((m) => ({
                       id: m.id,
-                      cells: [m.name, m.stock],
+                      cells: [m.name, m.stock, <Badge value={m.expiry_date < clinicDay() ? "EXPIRED" : m.stock ? "LOW_STOCK" : "OUT_OF_STOCK"}/>],
                     }))}
                   />
                 ) : (
                   <Empty>
-                    All medicines are above the low-stock threshold.
+                    No stock or expiry alerts.
                   </Empty>
                 )}
               </section>

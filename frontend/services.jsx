@@ -323,7 +323,9 @@ export function Orders({ ctx }) {
 }
 export function Labs({ ctx }) {
   const [test, setTest] = useState(null),
-    [tab, setTab] = useState("Bookings"),
+    [tab, setTab] = useState(
+      ctx.visit?.catalogue ? "Test catalogue" : "Bookings",
+    ),
     [booking, setBooking] = useState(null);
   const { act, error } = useAction();
   async function download(id) {
