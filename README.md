@@ -6,10 +6,10 @@ A working hospital and pharmacy application with four role-specific workspaces. 
 
 ## Run locally
 
-Install Git and Node.js 24 with npm. On GitHub, copy the repository's HTTPS URL under **Code**. Clone it and open the directory containing `package.json`. If you already have the source folder, start there.
+Install Git and Node.js 24 with npm. Clone MediCare and open the folder containing `package.json`. If you already have the source folder, start there.
 
 ```shell
-git clone <repository-https-url> medicare
+git clone https://github.com/sparshhbuilds/medicare-sparshhbuilds.git medicare
 cd medicare
 node --version
 npm --version
@@ -249,25 +249,3 @@ That test includes checks that are hard to reproduce manually: two patients requ
 ## Evaluation limits
 
 Lab reports contain illustrative text. Payments, prescriptions and fulfilment are recorded locally. There are no payment gateway, clinical decision-support or messaging integrations. Revenue reflects recorded activity rather than settled payments. Built-in demo credentials and single-process embedded storage are intended for evaluation with synthetic data.
-
-## Publishing the evaluation repository
-
-The local `main` branch contains the project history. In GitHub, create an empty **public** repository named `medicare-<yourname>`. Leave the README, license and gitignore options unchecked. From this project directory, review the local state and check that the submission files are tracked:
-
-```shell
-git status --short --branch
-git log --oneline --reverse
-git ls-files database/medicare_dump.sql docs/media/medicare-walkthrough.mp4
-git remote -v
-```
-
-For a repository with no configured remote, replace `YOUR-USERNAME` and `YOUR-REPO` below with the values from your new GitHub repository. These commands publish all commits on `main`.
-
-```shell
-git remote add origin https://github.com/YOUR-USERNAME/YOUR-REPO.git
-git remote -v
-git push -u origin main
-```
-
-
-
