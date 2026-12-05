@@ -41,13 +41,30 @@ Choose a role on the sign-in screen and select **Use demo account**, or enter th
 
 ### Standalone PostgreSQL
 
-Create an **empty** PostgreSQL database called `medicare`. For an exact copy of the evaluation snapshot, restore the SQL dump with:
+Use this path to evaluate the exported SQL snapshot on a separate database server. The dump was produced by PostgreSQL 18.1 and verified with PostgreSQL 18. Install the PostgreSQL 18 server and command-line tools, start the service, and open a terminal in the repository root. The examples use a local server on port 5432 and the database administrator `postgres`.
 
-```powershell
-psql -X -v ON_ERROR_STOP=1 -U postgres -d medicare -f database/medicare_dump.sql
-```
+1. Create an empty database. If you already use the name `medicare`, choose a new database name and substitute it throughout these steps.
 
-Set `DATABASE_URL=postgresql://USER:PASSWORD@localhost:5432/medicare` in `.env`, then start the app. To seed relative to today's date instead, start against an empty database and the app will apply `database/schema.sql` and `database/seed.sql` automatically. Use a dedicated database for this application. The dump preserves the dates and stock levels at export time.
+   ```shell
+   createdb -h localhost -p 5432 -U postgres medicare
+   ```
+
+2. Restore the schema and data, then check the seed counts. Expect 13 users, 6 doctors and 16 medicines.
+
+   ```shell
+   psql -X -v ON_ERROR_STOP=1 -h localhost -p 5432 -U postgres -d medicare -f database/medicare_dump.sql
+   psql -X -h localhost -p 5432 -U postgres -d medicare -c "SELECT (SELECT count(*) FROM users) AS users, (SELECT count(*) FROM doctors) AS doctors, (SELECT count(*) FROM medicines) AS medicines;"
+   ```
+
+3. Set `DATABASE_URL` in your local `.env`. Replace the placeholders with your database login and URL-encode any special characters in the password.
+
+   ```dotenv
+   DATABASE_URL=postgresql://USER:PASSWORD@localhost:5432/medicare
+   ```
+
+4. Run `npm ci` if this is a fresh checkout, then `npm start`. If the app is already running, stop it with Ctrl+C and restart it to load the connection setting. Open the printed URL and sign in as Admin. The doctor directory should contain six seeded doctors.
+
+The dump preserves its export dates and stock levels. To evaluate **today’s queue** with fresh dates on standalone PostgreSQL, use a second empty database, point `DATABASE_URL` to it, and start the app. On first startup the server applies `database/schema.sql` and `database/seed.sql` to that database.
 
 ## Review the workflows
 
