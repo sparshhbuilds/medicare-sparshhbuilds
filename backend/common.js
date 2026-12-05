@@ -78,7 +78,7 @@ export async function page(req, res, sql, args, search, order) {
   );
   res.json({ items, total, page: pageNumber, page_size: pageSize });
 }
-export const appointmentSelect = `SELECT a.*,u.name doctor_name,v.name patient_name,d.specialization,r.id prescription_id
+export const appointmentSelect = `SELECT a.*,u.name doctor_name,v.name patient_name,d.specialization,d.timings,r.id prescription_id
 FROM appointments a JOIN doctors d ON d.id=a.doctor_id JOIN users u ON u.id=d.user_id
 JOIN patients p ON p.id=a.patient_id JOIN users v ON v.id=p.user_id LEFT JOIN prescriptions r ON r.appointment_id=a.id`;
 export function checkedItems(value) {

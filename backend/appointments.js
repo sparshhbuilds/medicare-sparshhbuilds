@@ -51,7 +51,7 @@ async function slots(doctor, day, client, ignore = 0) {
   }
   return result;
 }
-async function schedule(client, doctorId, b, ignore) {
+async function schedule(client, doctorId, patient, b, ignore = 0) {
   const d = await one(
     doctorFields + " WHERE d.id=$1 AND " + active + " FOR UPDATE OF d,u",
     [doctorId],
@@ -66,10 +66,34 @@ async function schedule(client, doctorId, b, ignore) {
   if (!slot || Date.parse(day + "T" + time + ":00+05:30") <= Date.now())
     fail(400, "Choose a future slot during clinic hours");
   if (!slot.available) fail(409, "Slot already booked");
+  const availablePatient = await one(
+    "SELECT p.id FROM patients p JOIN users u ON u.id=p.user_id WHERE p.id=$1 AND u.is_active FOR UPDATE OF p",
+    [patient], client
+  );
+  if (!availablePatient) fail(400, "Patient unavailable");
+  const overlap = await one(
+    `SELECT 1 FROM appointments a JOIN doctors other ON other.id=a.doctor_id
+     WHERE a.patient_id=$1 AND a.appointment_date=$2 AND a.id<>$3 AND a.status='CONFIRMED'
+     AND a.slot_time < $4::time + make_interval(mins=>$5)
+     AND a.slot_time + make_interval(mins=>(other.timings->>'slot_minutes')::int) > $4::time LIMIT 1`,
+    [patient,day,ignore,time,d.timings.slot_minutes],client
+  );
+  if (overlap) fail(409, "This visit overlaps another appointment for the patient");
   return [day, time, d.consultation_fee];
 }
 export function appointments(api) {
   const browse = roles("ADMIN", "PATIENT");
+  api.get("/specializations", browse, (req, res) =>
+    page(
+      req,
+      res,
+      "SELECT DISTINCT d.specialization FROM doctors d JOIN users u ON u.id=d.user_id WHERE " +
+        active,
+      [],
+      ["specialization"],
+      "specialization",
+    ),
+  );
   api.get("/doctors", browse, (req, res) => {
     const q = req.query,
       args = [],
@@ -154,15 +178,7 @@ export function appointments(api) {
         req.user.role === "PATIENT" ? req.user.profile_id : id(b.patient_id);
     const result = await tx(async (c) => {
       const doctor = id(b.doctor_id),
-        [day, time, fee] = await schedule(c, doctor, b);
-      if (
-        !(await one(
-          "SELECT 1 FROM patients p JOIN users u ON u.id=p.user_id WHERE p.id=$1 AND u.is_active",
-          [patient],
-          c,
-        ))
-      )
-        fail(400, "Patient unavailable");
+        [day, time, fee] = await schedule(c, doctor, patient, b);
       return one(
         "INSERT INTO appointments(patient_id,doctor_id,appointment_date,slot_time,consultation_fee,reason) VALUES($1,$2,$3,$4,$5,$6) RETURNING *",
         [patient, doctor, day, time, fee, string(b.reason, "reason for visit")],
@@ -210,7 +226,7 @@ export function appointments(api) {
           }
           if (req.user.role === "DOCTOR")
             fail(403, "Only patients and administrators may reschedule");
-          const [day, time] = await schedule(c, a.doctor_id, b, a.id);
+          const [day, time] = await schedule(c, a.doctor_id, a.patient_id, b, a.id);
           return one(
             "UPDATE appointments SET appointment_date=$2,slot_time=$3 WHERE id=$1 RETURNING *",
             [a.id, day, time],

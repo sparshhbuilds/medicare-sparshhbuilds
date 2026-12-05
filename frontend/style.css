@@ -1223,3 +1223,21 @@ legend {
 .weekday-options input {
   width: auto;
 }
+.clinic-calendar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.2rem;
+  margin-top: 0.7rem;
+  text-align: center;
+}
+.clinic-calendar button {
+  padding: 0.35rem 0.1rem;
+}
+.clinic-calendar button[aria-pressed="true"],
+.specialty-chips [aria-pressed="true"] {
+  background: var(--green);
+  color: white;
+}
+.specialty-chips {
+  margin-bottom: 1rem;
+}

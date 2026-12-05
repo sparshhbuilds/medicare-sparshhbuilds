@@ -101,17 +101,17 @@ async function profile(client, user, b, admin) {
     const schedule = b.timings === undefined ? undefined : timings(b.timings);
     if (schedule) {
       const doctor = await one(
-        "SELECT id FROM doctors WHERE user_id=$1 FOR UPDATE",
+        "SELECT id,timings FROM doctors WHERE user_id=$1 FOR UPDATE",
         [user.id],
         client,
       );
       const conflict = await one(
         `SELECT 1 FROM appointments WHERE doctor_id=$1 AND status='CONFIRMED' AND appointment_date+slot_time>localtimestamp
-        AND (($2::jsonb->'weekly_off') @> jsonb_build_array(extract(dow from appointment_date)::int)
+        AND (($2::jsonb->>'slot_minutes')::int<>$3 OR ($2::jsonb->'weekly_off') @> jsonb_build_array(extract(dow from appointment_date)::int)
         OR slot_time<($2::jsonb->>'start')::time
         OR slot_time+make_interval(mins=>($2::jsonb->>'slot_minutes')::int)>($2::jsonb->>'end')::time
         OR mod(extract(epoch from slot_time-($2::jsonb->>'start')::time)::int,60*($2::jsonb->>'slot_minutes')::int)<>0) LIMIT 1`,
-        [doctor.id, schedule],
+        [doctor.id, schedule, doctor.timings.slot_minutes],
         client,
       );
       if (conflict)

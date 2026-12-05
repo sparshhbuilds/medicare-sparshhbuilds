@@ -65,8 +65,23 @@ export function Doctors({ ctx }) {
     [doctor, setDoctor] = useState(null),
     [book, setBook] = useState(null);
   const change = (k, v) => setFilters((f) => ({ ...f, [k]: v }));
+  const specialties = useGet("/specializations?limit=100", ctx.ver);
   return (
     <>
+      <div className="buttons specialty-chips" aria-label="Specializations">
+        {[
+          "",
+          ...(specialties.data?.items || []).map((x) => x.specialization),
+        ].map((name) => (
+          <button
+            key={name}
+            aria-pressed={(filters.specialization || "") === name}
+            onClick={() => change("specialization", name)}
+          >
+            {name || "All specialties"}
+          </button>
+        ))}
+      </div>
       <List
         endpoint="/doctors"
         version={ctx.ver}
@@ -179,11 +194,16 @@ export function Doctors({ ctx }) {
             <dd>{money(doctor.consultation_fee)}</dd>
             <dt>Clinic hours</dt>
             <dd>
-              {typeof doctor.timings === "string"
-                ? doctor.timings
-                : Object.entries(doctor.timings || {})
-                    .map(([k, v]) => words(k) + " " + v)
-                    .join(" · ")}
+              {time(doctor.timings.start)} – {time(doctor.timings.end)} IST · {doctor.timings.slot_minutes} minutes per visit
+              {doctor.timings.weekly_off.length > 0 && " · Closed " + doctor.timings.weekly_off.map(i=>weekdays[i]).join(", ")}
+            </dd>
+            <dt>Next available appointment</dt>
+            <dd>
+              {doctor.next_slot
+                ? date(doctor.next_slot) +
+                  " · " +
+                  time(doctor.next_slot.slice(11, 16))
+                : "No available slots in the next two weeks"}
             </dd>
           </dl>
           <p className="muted">No reviews yet.</p>
@@ -202,8 +222,81 @@ export function Doctors({ ctx }) {
     </>
   );
 }
+const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+function offsetDay(value, offset) {
+  const day = new Date(value + "T12:00:00Z");
+  day.setUTCDate(day.getUTCDate() + offset);
+  return day.toISOString().slice(0, 10);
+}
+function ClinicCalendar({ day, off, select }) {
+  const [month, setMonth] = useState(day.slice(0, 7));
+  const first = new Date(month + "-01T12:00:00Z");
+  const count = new Date(
+    Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0),
+  ).getUTCDate();
+  function shift(n) {
+    const start = new Date(first);
+    start.setUTCMonth(start.getUTCMonth() + n);
+    setMonth(start.toISOString().slice(0, 7));
+  }
+  return (
+    <fieldset>
+      <legend>Visit date</legend>
+      <div className="row">
+        <button
+          type="button"
+          disabled={month <= clinicDay().slice(0, 7)}
+          onClick={() => shift(-1)}
+        >
+          Previous month
+        </button>
+        <strong>
+          {first.toLocaleDateString("en-IN", {
+            month: "long",
+            year: "numeric",
+            timeZone: "UTC",
+          })}
+        </strong>
+        <button type="button" onClick={() => shift(1)}>
+          Next month
+        </button>
+      </div>
+      <div className="clinic-calendar">
+        {weekdays.map((w) => (
+          <small key={w}>{w}</small>
+        ))}
+        {Array.from({ length: first.getUTCDay() }, (_, i) => (
+          <span key={"pad" + i} />
+        ))}
+        {Array.from({ length: count }, (_, i) => {
+          const value = month + "-" + String(i + 1).padStart(2, "0");
+          return (
+            <button
+              type="button"
+              key={value}
+              aria-label={value}
+              aria-pressed={day === value}
+              disabled={
+                value < clinicDay() || off.includes((first.getUTCDay() + i) % 7)
+              }
+              onClick={() => select(value)}
+            >
+              {i + 1}
+            </button>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
+}
 export function Booking({ ctx, doctor, appointment, close }) {
-  const [day, setDay] = useState(clinicDay()),
+  const off = doctor.timings?.weekly_off || [];
+  const [day, setDay] = useState(() => {
+      let initial = doctor.next_slot?.slice(0, 10) || clinicDay();
+      while (off.includes(new Date(initial + "T12:00:00Z").getUTCDay()))
+        initial = offsetDay(initial, 1);
+      return initial;
+    }),
     [slot, setSlot] = useState(""),
     [attempt, setAttempt] = useState(0);
   const s = useGet("/doctors/" + doctor.id + "/slots?date=" + day, attempt);
@@ -250,14 +343,11 @@ export function Booking({ ctx, doctor, appointment, close }) {
         }}
       >
         {ctx.role === "ADMIN" && !appointment && <PatientSelect />}
-        <Field
-          label="Visit date"
-          type="date"
-          min={clinicDay()}
-          required
-          value={day}
-          onChange={(e) => {
-            setDay(e.target.value);
+        <ClinicCalendar
+          day={day}
+          off={off}
+          select={(value) => {
+            setDay(value);
             setSlot("");
           }}
         />
@@ -304,7 +394,9 @@ export function Booking({ ctx, doctor, appointment, close }) {
 export function Appointments({ ctx, start = "" }) {
   const [period, setPeriod] = useState(start),
     [selected, setSelected] = useState(ctx.visit),
-    [mode, setMode] = useState(ctx.visit ? "details" : "");
+    [mode, setMode] = useState(
+      ctx.visit?.action || (ctx.visit ? "details" : ""),
+    );
   const staff = ["DOCTOR", "ADMIN"].includes(ctx.role);
   const open = (a, m) => {
     setSelected(a);
@@ -404,11 +496,11 @@ export function Appointments({ ctx, start = "" }) {
             {selected.prescription_id && (
               <button
                 onClick={() => {
-                  ctx.go("Prescriptions");
+                  ctx.go("Prescriptions", selected);
                   setSelected(null);
                 }}
               >
-                View prescriptions
+                View prescription
               </button>
             )}
           </div>
@@ -446,6 +538,7 @@ export function Appointments({ ctx, start = "" }) {
             id: selected.doctor_id,
             name: selected.doctor_name,
             specialization: selected.specialization,
+            timings: selected.timings,
           }}
           close={() => setSelected(null)}
         />
@@ -606,6 +699,14 @@ function RxEditor({ ctx, visit, close }) {
 }
 export function Prescriptions({ ctx }) {
   const [rx, setRx] = useState(null);
+  const linked = useGet(
+    ctx.visit?.prescription_id
+      ? "/prescriptions?appointment_id=" + ctx.visit.id
+      : null,
+  );
+  React.useEffect(() => {
+    if (linked.data?.items?.[0]) setRx(linked.data.items[0]);
+  }, [linked.data]);
   return (
     <>
       <List

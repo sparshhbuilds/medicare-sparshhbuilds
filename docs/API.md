@@ -6,6 +6,7 @@ The application serves its browser interface and JSON API on the same origin. Al
 |---|---|
 | `/register`, `/login` | POST registration accepts name, email, phone and password. Login accepts email, password and optional role. Both return a token and user. Public registration always creates a patient. |
 | `/demo` | GET seeded account names, roles and email addresses. |
+| `/specializations` | Patient and admin GET searchable, paginated specialties offered by available doctors. |
 | `/me`, `/me/password` | GET or PATCH your profile. PUT current_password and new_password to replace your password and receive a replacement JWT. |
 | `/users`, `/users/:id` | Admin lists, creates and edits accounts. PATCH is_active to retire or reactivate an account. Filter the list by role. |
 | `/doctors`, `/doctors/:id` | Patient and admin directory and profile. Filters include specialization, min_experience, min_rating, min_fee, max_fee and availability (today or tomorrow). Sort by rating, fee or experience. Text search includes symptoms. |
