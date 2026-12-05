@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "vite build frontend --outDir ../dist --emptyOutDir",
+    "prestart": "node backend/ensure-frontend.js",
     "start": "node --env-file-if-exists=.env backend/server.js",
     "dev": "npm run build && npm start",
     "test": "node --test backend/flow.test.js"

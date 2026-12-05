@@ -13,11 +13,10 @@ node --version
 npm --version
 ```
 
-The Node version should begin with `v24.`. In VS Code use **File → Open Folder** and select this directory. From its integrated terminal, install the locked dependencies, build the frontend and start Express:
+The Node version should begin with `v24.`. In VS Code use **File → Open Folder** and select this directory. From its integrated terminal, install the locked dependencies and start Express. The first start builds the frontend automatically. After editing frontend source, run `npm run build` to refresh the compiled interface.
 
 ```powershell
 npm ci
-npm run build
 npm start
 ```
 
