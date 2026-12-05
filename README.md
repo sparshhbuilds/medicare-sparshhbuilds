@@ -2,7 +2,7 @@
 
 A working hospital and pharmacy application with four role-specific workspaces. The frontend uses React 19 and Vite 7. The backend uses Node.js 24, Express 5 and PostgreSQL. The default local configuration runs PostgreSQL through PGlite in the Node process. Set `DATABASE_URL` to use a standalone PostgreSQL server with the same schema and queries.
 
-[Run locally](#run-locally) · [Demo accounts](#demo-sign-in) · [Restore the SQL dump](#standalone-postgresql) · [Try the workflow](#review-the-workflows) · [Run the tests](#source-and-verification)
+[Run locally](#run-locally) · [Demo accounts](#demo-sign-in) · [Restore the SQL dump](#standalone-postgresql) · [Try the workflow](#review-the-workflows) · [Database model](#database-model) · [Run the tests](#source-and-verification)
 
 ## Run locally
 
@@ -87,6 +87,122 @@ Sign out between roles. On a freshly seeded database, follow Priya’s visit thr
 | 5. Admin | Open the hospital overview and export the CSV. | The appointment chart, department counts and revenue come from the database. The export includes the dashboard metrics. |
 
 For the lab flow, book a test as Priya. As Admin, advance it from **Booked** to **Sample collected** and then **Report ready**. Return to Priya’s lab bookings and download the sample PDF.
+
+## Database model
+
+Follow a visit from the patient and doctor profiles through the appointment, prescription, medicine order and lab booking. Each box shows the columns that identify or connect its records. **PK** means primary key, **FK** foreign key and **UK** individually unique key.
+
+```mermaid
+erDiagram
+    users ||..o| doctors : "has doctor profile"
+    users ||..o| patients : "has patient profile"
+    patients ||..o{ appointments : "books"
+    doctors ||..o{ appointments : "sees"
+    appointments ||..o| prescriptions : "documents visit"
+    patients ||..o{ prescriptions : "receives"
+    doctors ||..o{ prescriptions : "writes"
+    prescriptions ||..o{ prescription_items : "lists"
+    medicines ||..o{ prescription_items : "prescribed as"
+    patients ||..o{ orders : "places"
+    prescriptions |o..o{ orders : "may supply"
+    orders ||..o{ order_items : "contains"
+    medicines ||..o{ order_items : "purchased as"
+    patients ||..o{ lab_bookings : "undergoes"
+    lab_tests ||..o{ lab_bookings : "scheduled as"
+    appointments |o..o{ lab_bookings : "may request"
+
+    users {
+        serial id PK
+        text email UK
+    }
+
+    doctors {
+        serial id PK
+        integer user_id FK, UK
+    }
+
+    patients {
+        serial id PK
+        integer user_id FK, UK
+    }
+
+    appointments {
+        serial id PK
+        integer patient_id FK
+        integer doctor_id FK
+    }
+
+    prescriptions {
+        serial id PK
+        integer appointment_id FK, UK
+        integer doctor_id FK
+        integer patient_id FK
+    }
+
+    medicines {
+        serial id PK
+    }
+
+    prescription_items {
+        serial id PK
+        integer prescription_id FK
+        integer medicine_id FK
+    }
+
+    orders {
+        serial id PK
+        integer patient_id FK
+        integer prescription_id FK
+    }
+
+    order_items {
+        serial id PK
+        integer order_id FK
+        integer medicine_id FK
+    }
+
+    lab_tests {
+        serial id PK
+        text name UK
+    }
+
+    lab_bookings {
+        serial id PK
+        integer patient_id FK
+        integer lab_test_id FK
+        integer appointment_id FK
+    }
+```
+
+A circle at a line end allows zero records, a bar means one, and a fork means many. For example, one appointment can have zero or one prescription. An order always belongs to a patient and can optionally reference a prescription.
+
+<details>
+<summary>All tables and columns, with PostgreSQL types</summary>
+
+| Table | Columns in schema order |
+|---|---|
+| `users` | `id serial`, `name text`, `email text`, `password_hash text`, `phone text`, `address text`, `role text`, `is_active boolean`, `token_version integer`, `created_at timestamptz`, `updated_at timestamptz` |
+| `doctors` | `id serial`, `user_id integer`, `specialization text`, `qualifications text`, `experience_years integer`, `consultation_fee numeric(10,2)`, `rating numeric(2,1)`, `bio text`, `symptoms text`, `timings jsonb`, `is_available boolean` |
+| `patients` | `id serial`, `user_id integer`, `age integer`, `gender text`, `blood_group text`, `address text`, `allergies text`, `emergency_contact text` |
+| `appointments` | `id serial`, `patient_id integer`, `doctor_id integer`, `appointment_date date`, `slot_time time`, `reason text`, `consultation_fee numeric(10,2)`, `status text`, `created_at timestamptz` |
+| `prescriptions` | `id serial`, `appointment_id integer`, `doctor_id integer`, `patient_id integer`, `notes text`, `created_at timestamptz` |
+| `medicines` | `id serial`, `name text`, `category text`, `description text`, `price numeric(10,2)`, `stock integer`, `expiry_date date`, `is_active boolean` |
+| `prescription_items` | `id serial`, `prescription_id integer`, `medicine_id integer`, `dose text`, `frequency text`, `duration text`, `quantity integer` |
+| `orders` | `id serial`, `patient_id integer`, `prescription_id integer`, `total_amount numeric(12,2)`, `status text`, `created_at timestamptz` |
+| `order_items` | `id serial`, `order_id integer`, `medicine_id integer`, `qty integer`, `price numeric(10,2)` |
+| `lab_tests` | `id serial`, `name text`, `description text`, `price numeric(10,2)`, `turnaround_hours integer` |
+| `lab_bookings` | `id serial`, `patient_id integer`, `lab_test_id integer`, `appointment_id integer`, `booking_date date`, `status text`, `report_url text`, `created_at timestamptz` |
+
+</details>
+
+### Keys spanning multiple columns
+
+| Child columns | Referenced unique key | Rule enforced |
+|---|---|---|
+| `prescriptions(appointment_id, doctor_id, patient_id)` | `appointments(id, doctor_id, patient_id)` | A prescription must name the same doctor and patient as its visit. |
+| `orders(prescription_id, patient_id)` | `prescriptions(id, patient_id)` | When an order references a prescription, both must belong to the same patient. |
+
+Two partial unique indexes reserve each non-cancelled appointment slot, one on `(doctor_id, appointment_date, slot_time)` and one on `(patient_id, appointment_date, slot_time)`. The unique pair `order_items(order_id, medicine_id)` gives each medicine one line per order. Deleting a prescription or an order cascades to its own line items. [Full SQL schema](database/schema.sql)
 
 ## Data integrity
 
