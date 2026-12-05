@@ -1,0 +1,23 @@
+{
+  "name": "medicare-hospital",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build frontend --outDir ../dist --emptyOutDir",
+    "start": "node --env-file-if-exists=.env backend/server.js",
+    "dev": "npm run build && npm start",
+    "test": "node --test backend/flow.test.js"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.3.14",
+    "bcryptjs": "^3.0.2",
+    "express": "^5.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "lucide-react": "^0.468.0",
+    "pg": "^8.16.3",
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1",
+    "vite": "^7.1.7"
+  }
+}
