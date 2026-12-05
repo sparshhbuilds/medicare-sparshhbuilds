@@ -65,6 +65,52 @@ test("Four-role hospital workflow and transaction boundaries", async (t) => {
   const { today } = await import("./common.js");
   const rao = (await call("/doctors?q=rao", "GET", patient)).items[0];
   assert.ok(rao.next_slot);
+  const specialties = await call(
+    "/specializations?q=CaRd&limit=1",
+    "GET",
+    patient,
+  );
+  assert.equal(specialties.items[0].specialization, rao.specialization);
+  const secondDoctor = (await call("/doctors?q=shah", "GET", patient)).items[0];
+  let closedDay = 1;
+  while (
+    !secondDoctor.timings.weekly_off.includes(
+      new Date(today(closedDay)).getUTCDay(),
+    )
+  )
+    closedDay++;
+  const closedSlots = await call(
+    "/doctors/" + secondDoctor.id + "/slots?date=" + today(closedDay),
+    "GET",
+    patient,
+  );
+  assert.deepEqual(closedSlots.slots, []);
+  await call(
+    "/appointments",
+    "POST",
+    patient,
+    {
+      doctor_id: secondDoctor.id,
+      appointment_date: today(closedDay),
+      slot_time: "10:00",
+      reason: "Closed clinic",
+    },
+    400,
+  );
+  const registration = {
+    name: "Duplicate",
+    email: "PRIYA@medicare.in",
+    phone: "9000000030",
+    password: "testing123",
+  };
+  await call("/register", "POST", null, registration, 409);
+  await call(
+    "/register",
+    "POST",
+    null,
+    { ...registration, email: "invalidphone@example.test", phone: "123" },
+    400,
+  );
   const day = today(1),
     slots = (
       await call("/doctors/" + rao.id + "/slots?date=" + day, "GET", patient)
@@ -90,6 +136,14 @@ test("Four-role hospital workflow and transaction boundaries", async (t) => {
   assert.deepEqual(race.map((r) => r.status).sort(), [201, 409]);
   const booked = await race.find((r) => r.status === 201).json();
   const owner = race[0].status === 201 ? patient : other;
+  const offsetDoctor = await call("/users","POST",admin,{
+    name:"Offset Clinic", role:"DOCTOR", email:"offset@example.test", phone:"9000000041",
+    password:"testing123",specialization:"Evaluation",consultation_fee:500,
+    timings:{start:"09:15",end:"17:15",weekly_off:[],slot_minutes:30}
+  },201);
+  await call("/appointments","POST",owner,{
+    ...booking, doctor_id:offsetDoctor.profile_id, slot_time:"09:15"
+  },409);
   await call(
     "/appointments/" + booked.id,
     "PATCH",
@@ -117,6 +171,13 @@ test("Four-role hospital workflow and transaction boundaries", async (t) => {
   await call("/appointments/" + visit.id, "PATCH", doctor, {
     status: "COMPLETED",
   });
+  await call(
+    "/appointments/" + visit.id,
+    "PATCH",
+    patient,
+    { status: "CANCELLED" },
+    409,
+  );
   const meds = (await call("/medicines?limit=100", "GET", patient)).items;
   const med = meds.find((m) => m.name === "Vitamin C"),
     empty = meds.find((m) => m.stock === 0);
@@ -163,6 +224,16 @@ test("Four-role hospital workflow and transaction boundaries", async (t) => {
     },
     400,
   );
+  const dashboardBefore = await call("/dashboard", "GET", patient);
+  const activeCount = (d) =>
+    d.metrics.find((m) => m.label === "Active prescriptions").value;
+  assert.ok(
+    dashboardBefore.appointments.every(
+      (a) =>
+        Date.parse(a.appointment_date + "T" + a.slot_time + "+05:30") <=
+        Date.now(),
+    ),
+  );
   const order = await call(
     "/orders",
     "POST",
@@ -171,6 +242,10 @@ test("Four-role hospital workflow and transaction boundaries", async (t) => {
     201,
   );
   assert.equal(Number(order.total_amount), 2 * Number(med.price));
+  assert.equal(
+    activeCount(await call("/dashboard", "GET", patient)),
+    activeCount(dashboardBefore) - 1,
+  );
   assert.equal(
     (await call("/medicines?q=Vitamin%20C", "GET", pharma)).items[0].stock,
     med.stock - 2,
@@ -200,13 +275,25 @@ test("Four-role hospital workflow and transaction boundaries", async (t) => {
     assert.equal((await call("/dashboard", "GET", token)).metrics.length, 4);
   const clinic = await call("/me", "GET", doctor);
   await call("/me", "PATCH", doctor, { timings: clinic.timings });
-  await call("/me", "PATCH", doctor, {
-    timings: { ...clinic.timings, start: "13:00", end: "17:00" },
-  }, 409);
-  const expired = meds.find(m => m.expiry_date < today());
-  await call("/orders", "POST", patient, {
-    items: [{ medicine_id: expired.id, qty: 1 }],
-  }, 400);
+  await call(
+    "/me",
+    "PATCH",
+    doctor,
+    {
+      timings: { ...clinic.timings, start: "13:00", end: "17:00" },
+    },
+    409,
+  );
+  const expired = meds.find((m) => m.expiry_date < today());
+  await call(
+    "/orders",
+    "POST",
+    patient,
+    {
+      items: [{ medicine_id: expired.id, qty: 1 }],
+    },
+    400,
+  );
   await call("/users/" + clinic.id, "PATCH", admin, { is_active: false });
   assert.equal((await call("/doctors?q=rao", "GET", patient)).total, 0);
   await call("/appointments", "POST", patient, booking, 404);
