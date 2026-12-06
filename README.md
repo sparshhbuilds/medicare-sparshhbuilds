@@ -70,7 +70,7 @@ The dump preserves its export dates and stock levels. To evaluate **today’s qu
 
 ## Review the workflows
 
-[Watch the narrated walkthrough (3 min 43 sec)](docs/media/medicare-walkthrough.mp4). It follows one appointment through booking, prescription, checkout and fulfilment, then shows how the server handles insufficient stock. The recording uses synthetic speech and extends Dr. Rao's hours in its disposable database for the evening visit.
+[Watch the narrated walkthrough](https://drive.google.com/file/d/1JvVD7plLls1qcxE1Z7FYEHlw-TqNb9rp/view?usp=sharing). It follows one appointment through booking, prescription, checkout and fulfilment, then shows how the server handles insufficient stock. The recording uses synthetic speech and extends Dr. Rao's hours in its disposable database for the evening visit.
 
 Sign out between roles. On a freshly seeded database, follow Priya’s visit through these five workspaces and actions.
 
