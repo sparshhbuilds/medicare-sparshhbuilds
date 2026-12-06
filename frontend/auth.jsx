@@ -163,8 +163,7 @@ export function Auth({ onLogin }) {
                 <summary>Forgot password?</summary>
                 <p>
                   For a seeded account, use the demo account button below to
-                  fill in the login details. Password recovery for personal
-                  accounts is unavailable in this evaluation.
+                  fill in the login details.
                 </p>
               </details>
             )}
